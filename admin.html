@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | HICHAM GAMING</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { background: #0f0f14; color: white; font-family: 'Cairo', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: #1a1a24; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 90%; max-width: 450px; border: 1px solid #00f0ff33; }
+        h2 { color: #00f0ff; margin-bottom: 20px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 10px; border: 1px solid #333; background: #0a0a0f; color: white; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; margin-top: 20px; border-radius: 10px; border: none; background: #00f0ff; color: #000; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #00d4e3; transform: scale(1.02); }
+        .hidden { display: none; }
+        .link-group { background: #252530; padding: 15px; border-radius: 10px; margin: 10px 0; border-right: 4px solid #00f0ff; }
+        label { font-size: 0.8rem; color: #888; display: block; text-align: right; }
+    </style>
+</head>
+<body>
+
+    <div id="loginSection" class="card">
+        <h2>تسجيل دخول الإدارة</h2>
+        <p style="font-size: 0.9rem; color: #ccc;">يرجى إدخال المعرف الخاص بك للتحكم في الموقع</p>
+        <input type="password" id="adminIdInput" placeholder="Admin ID">
+        <button onclick="checkAuth()">دخول النظام</button>
+    </div>
+
+    <div id="adminPanel" class="card hidden">
+        <h2>تعديل البيانات</h2>
+        
+        <label>الاسم الشخصي:</label>
+        <input type="text" id="newName" placeholder="مثال: HICHAM GAMING">
+        
+        <label>رابط الصورة (URL):</label>
+        <input type="text" id="newPic" placeholder="رابط صورة jpg أو png">
+        
+        <hr style="border: 0.5px solid #333; margin: 20px 0;">
+        
+        <h3>روابط التواصل الاجتماعي</h3>
+        <div id="linksEditor">
+            </div>
+        
+        <button onclick="saveData()">حفظ ونشر التعديلات</button>
+        <p id="status" style="margin-top:10px; font-size:0.8rem; color: #00ff88;"></p>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDwCJJN9u3rdQZgVlavJu5HbBJlfVi3a8c",
+        authDomain: "hichamgaming-29fbf.firebaseapp.com",
+        databaseURL: "https://hichamgaming-29fbf-default-rtdb.firebaseio.com",
+        projectId: "hichamgaming-29fbf",
+        storageBucket: "hichamgaming-29fbf.firebasestorage.app",
+        messagingSenderId: "29704390023",
+        appId: "1:29704390023:web:9efd6775447df69849ff22"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const ADMIN_ID = "lpOvuQAcBZf1OiAftsRL6dAdRZC2";
+
+    window.checkAuth = () => {
+        const input = document.getElementById('adminIdInput').value;
+        if(input === ADMIN_ID) {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('adminPanel').classList.remove('hidden');
+            loadCurrentData();
+        } else {
+            alert("المعرف غير صحيح!");
+        }
+    }
+
+    async function loadCurrentData() {
+        const snapshot = await get(ref(db, 'siteData/'));
+        const data = snapshot.val();
+        const titles = ["فيسبوك", "يوتيوب", "إنستغرام", "تيك توك", "جيميل"];
+        
+        let html = '';
+        titles.forEach((title, i) => {
+            const currentUrl = (data && data.links && data.links[i]) ? data.links[i].url : "";
+            html += `
+            <div class="link-group">
+                <label>${title}:</label>
+                <input type="text" id="url${i}" value="${currentUrl}" placeholder="أدخل الرابط هنا">
+            </div>`;
+        });
+        document.getElementById('linksEditor').innerHTML = html;
+        
+        if(data) {
+            document.getElementById('newName').value = data.name || "";
+            document.getElementById('newPic').value = data.profilePic || "";
+        }
+    }
+
+    window.saveData = () => {
+        const titles = ["Facebook", "YouTube", "Instagram", "TikTok", "Gmail"];
+        const icons = ["fab fa-facebook-f", "fab fa-youtube", "fab fa-instagram", "fab fa-tiktok", "fab fa-google"];
+        const links = [];
+
+        for(let i=0; i<5; i++) {
+            links.push({
+                title: titles[i],
+                url: document.getElementById(`url${i}`).value,
+                icon: icons[i]
+            });
+        }
+        
+        set(ref(db, 'siteData/'), {
+            name: document.getElementById('newName').value,
+            profilePic: document.getElementById('newPic').value,
+            links: links
+        }).then(() => {
+            document.getElementById('status').innerText = "✅ تم تحديث الموقع بنجاح!";
+            setTimeout(() => { document.getElementById('status').innerText = ""; }, 3000);
+        }).catch((error) => {
+            alert("خطأ في الحفظ: " + error.message);
+        });
+    }
+</script>
+</body>
+</html>

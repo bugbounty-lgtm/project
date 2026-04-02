@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HICHAM GAMING | Official Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #07070a;
+            --container-bg: rgba(15, 15, 20, 0.75);
+            --text-primary: #ffffff;
+            --accent-color: #00f0ff;
+            --accent-glow: 0 0 20px rgba(0, 240, 255, 0.5);
+            --border-color: rgba(0, 240, 255, 0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body {
+            background: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        #starsCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .container {
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            background: var(--container-bg);
+            padding: 40px 25px;
+            border-radius: 30px;
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.5);
+            z-index: 10;
+            position: relative;
+        }
+        .profile-wrapper {
+            position: relative;
+            width: 140px; height: 140px;
+            margin: 0 auto 20px auto;
+        }
+        .profile img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 4px solid var(--accent-color);
+            box-shadow: var(--accent-glow);
+        }
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .links { display: flex; flex-direction: column; gap: 12px; }
+        .links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 16px;
+            border-radius: 16px;
+            text-decoration: none;
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            font-weight: 700;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .links a:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--accent-glow);
+            background: rgba(0, 240, 255, 0.1);
+            border-color: var(--accent-color);
+        }
+        .loading-text { font-size: 0.9rem; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+<canvas id="starsCanvas"></canvas>
+
+<div class="container">
+    <div class="profile-wrapper">
+        <div class="profile">
+            <img id="profilePic" src="https://via.placeholder.com/140" alt="Hicham Gaming">
+        </div>
+    </div>
+
+    <h1 id="userName"><span class="loading-text">جاري التحميل...</span></h1>
+
+    <div class="links" id="linksContainer">
+        </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDwCJJN9u3rdQZgVlavJu5HbBJlfVi3a8c",
+        authDomain: "hichamgaming-29fbf.firebaseapp.com",
+        databaseURL: "https://hichamgaming-29fbf-default-rtdb.firebaseio.com",
+        projectId: "hichamgaming-29fbf",
+        storageBucket: "hichamgaming-29fbf.firebasestorage.app",
+        messagingSenderId: "29704390023",
+        appId: "1:29704390023:web:9efd6775447df69849ff22"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const dataRef = ref(db, 'siteData/');
+
+    onValue(dataRef, (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            document.getElementById('userName').innerText = data.name;
+            document.getElementById('profilePic').src = data.profilePic;
+            
+            const linksHtml = data.links.map(link => `
+                <a href="${link.url}" target="_blank">
+                    <i class="${link.icon}"></i> ${link.title}
+                </a>
+            `).join('');
+            document.getElementById('linksContainer').innerHTML = linksHtml;
+        }
+    });
+
+    // كود تأثير النجوم
+    const canvas = document.getElementById("starsCanvas");
+    const ctx = canvas.getContext("2d");
+    let stars = [];
+    function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener("resize", resize); resize();
+    for(let i=0; i<150; i++){ stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, size: Math.random()*2.5, color: `hsl(${Math.random()*360}, 70%, 80%)`, speed: Math.random()*0.5 + 0.1 }); }
+    function draw(){ ctx.clearRect(0,0,canvas.width,canvas.height); stars.forEach(s=>{ ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI*2); ctx.fillStyle = s.color; ctx.fill(); s.y += s.speed; if(s.y > canvas.height) s.y = 0; }); requestAnimationFrame(draw); }
+    draw();
+</script>
+
+</body>
+</html>
